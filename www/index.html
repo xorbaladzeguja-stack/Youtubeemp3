@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>MP3 Downloader</title>
+<style>
+:root{--bg:#000;--card:#141417;--card2:#1d1d22;--red:#ff1744;--tx:#fff;--mut:#9a9aa6;--r:18px}
+[data-theme=gray]{--bg:#0f0f12;--card:#1a1a1f;--card2:#25252b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+body{padding-top:env(safe-area-inset-top);overflow:hidden}
+svg{width:22px;height:22px;display:block}
+.pg{display:none;position:absolute;inset:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow-y:auto;padding:16px;animation:in .25s}
+.pg.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:22px;margin-bottom:14px}h2{font-size:16px;margin:18px 0 10px}
+small{color:var(--mut);display:block;font-size:12px;margin-top:2px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
+.grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+button{background:var(--card2);color:var(--tx);border:0;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;flex:none}
+button.big{width:100%;border-radius:var(--r);height:52px;background:var(--red);font-size:16px;font-weight:700;box-shadow:0 0 22px #ff174466;display:flex;gap:8px;align-items:center;justify-content:center}
+button.pill{border-radius:var(--r);width:auto;padding:0 16px}
+button:active{transform:scale(.95)}
+input,select{width:100%;background:var(--card);color:var(--tx);border:1px solid #2a2a31;border-radius:var(--r);padding:14px;font-size:15px;outline:0}
+input:focus{border-color:var(--red)}
+.logo{text-align:center;margin:6px 0 18px}
+.logo .ic{width:76px;height:76px;margin:auto;border-radius:22px;background:linear-gradient(135deg,#ff1744,#7a0019);display:grid;place-items:center;box-shadow:0 0 34px #ff174488}
+.logo .ic svg{width:40px;height:40px}.logo h1{margin:10px 0 0;font-size:26px}.logo h1 span{color:var(--red)}
+.chip{display:inline-block;background:var(--card);border-radius:20px;padding:8px 14px;font-size:13px;color:var(--mut);margin:10px 0}
+.art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:none}
+.art.l{width:min(70vw,280px);height:min(70vw,280px);border-radius:28px;margin:10px auto 18px;box-shadow:0 0 44px #ff174455}
+.art.l svg{width:30%;height:30%}
+.hs{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}.hs .t{width:110px;flex:none}
+.hs .art{width:110px;height:110px;border-radius:20px}.hs b{display:block;font-size:12px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:var(--card2);margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.empty{text-align:center;color:var(--mut);margin:40px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0a0a0cf0;border-top:1px solid #222;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:9px 0 7px;color:var(--mut);font-size:10px}nav a svg{margin:0 auto 3px}nav a.on{color:var(--red)}
+.sheet{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;z-index:9}.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet p{color:var(--mut);font-size:14px;line-height:1.5;margin:8px 0}
+.sheet a{display:block;text-align:center;background:var(--card2);color:var(--tx);padding:14px;border-radius:var(--r);text-decoration:none;margin-top:8px;font-size:14px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--red)}
+.ctl{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:14px}.ctl button{width:52px;height:52px}.ctl .pp{width:72px;height:72px;background:var(--red);box-shadow:0 0 24px #ff174477}
+.ctl svg{width:26px;height:26px}.tm{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));background:#262630;padding:12px 16px;border-radius:14px;font-size:14px;display:none;z-index:10}
+.s{display:flex;gap:8px;margin-bottom:12px}.s select{width:auto}
+</style>
+</head>
+<body>
+<section class="pg on" id="p-home">
+  <div class="logo" style="margin-bottom:12px"><div class="ic" id="logoIc" style="width:56px;height:56px;border-radius:16px"></div><h1 style="font-size:22px">MP3 <span>Downloader</span></h1><small>ლეგალური მუსიკის ძებნა და ჩამოტვირთვა</small></div>
+  <div class="row"><input id="sq" placeholder="მოძებნე მუსიკა..." enterkeyhint="search"><button id="sBtn"></button></div>
+  <div class="s" style="margin-top:10px"><select id="src"><option value="openverse">წყარო: Openverse (CC მუსიკა)</option><option value="archive">წყარო: Internet Archive (CC)</option></select></div>
+  <div id="res"></div>
+  <h2>წყაროს ბმულის დამატება</h2>
+  <div class="row"><input id="url" placeholder="პირდაპირი აუდიო ბმული (https)..." inputmode="url" autocapitalize="off"><button id="pasteBtn" title="ჩასმა"></button></div>
+  <button class="big" id="goBtn" style="margin-top:10px"></button>
+  <small style="margin-top:10px">ძიება აჩვენებს მხოლოდ ღია ლიცენზიის (Creative Commons / საჯარო დომენი) ჩანაწერებს. YouTube-იდან ამოღება მხარდაჭერილი არ არის.</small>
+</section>
+<section class="pg" id="p-dl">
+  <div class="row"><h1 class="grow">ჩამოტვირთვები</h1><button class="pill" id="clrBtn" style="font-size:12px">გასუფთავება</button></div>
+  <div id="dlList"></div>
+</section>
+<section class="pg" id="p-lib">
+  <div class="row"><h1 class="grow">მუსიკალური ბიბლიოთეკა</h1><button id="importBtn" class="pill" style="font-size:12px">＋ აუდიო</button><button id="extractBtn" class="pill" style="font-size:12px">ვიდეოდან აუდიო</button></div>
+  <small style="margin:-4px 0 12px">აუდიოფაილის იმპორტი ან ვიდეოდან AAC აუდიოს ამოღება M4A ფორმატში. შედეგი ინახება Music/MyMP3Downloader საქაღალდეში.</small>
+  <input id="q" placeholder="ძებნა..." style="margin-bottom:10px">
+  <div class="s"><select id="sort"><option value="date">დახარისხება: თარიღით</option><option value="name">დახარისხება: სახელით</option></select></div>
+  <div id="libList"></div>
+</section>
+<section class="pg" id="p-pl">
+  <h1>პლეერი</h1>
+  <div id="plArt"></div>
+  <div style="text-align:center"><b id="plTitle" style="font-size:18px">აირჩიეთ ტრეკი ბიბლიოთეკიდან</b></div>
+  <div style="margin-top:18px"><input type="range" id="seek" min="0" max="1000" value="0"><div class="tm"><span id="tc">0:00</span><span id="td">0:00</span></div></div>
+  <div class="ctl"><button id="prev"></button><button class="pp" id="pp"></button><button id="next"></button></div>
+</section>
+<section class="pg" id="p-set">
+  <h1>პარამეტრები</h1>
+  <div class="card"><b>თემა</b><div style="margin-top:8px"><select id="theme"><option value="black">AMOLED შავი</option><option value="gray">მუქი ნაცრისფერი</option></select></div></div>
+  <div class="card"><b>ხარისხი</b><small>ფაილი ინახება ორიგინალი სახით, ხელახალი კოდირების (128/192/320 kbps) გარეშე. მაღალი ხარისხი დამოკიდებულია წყაროს ფაილზე.</small></div>
+  <div class="card"><b>ჩამოტვირთვის ადგილმდებარეობა</b><small>Music/MyMP3Downloader</small></div>
+  <div class="card"><b>მეხსიერების ინფორმაცია</b><small id="stor">—</small></div>
+  <div class="card"><b>აპლიკაციის შესახებ</b><small>MP3 Downloader 1.2. ძებნა: Openverse და Internet Archive (მხოლოდ ღია ლიცენზიები; ლიცენზია ჩანს თითოეულ შედეგზე). ჩამოტვირთავს პირდაპირ აუდიო ბმულებს (mp3, m4a, ogg, wav, flac, aac). YouTube-იდან ამოღება მხარდაჭერილი არ არის. Android 10+.</small></div>
+</section>
+
+<nav id="nav"></nav>
+<div class="sheet" id="yt"><div>
+  <h2 style="margin-top:0">YouTube ბმული ამოვიცანი</h2>
+  <p id="ytUrl" style="word-break:break-all;font-size:12px"></p>
+  <p>YouTube-ის ვიდეოდან MP3-ის პირდაპირ ამოღება YouTube-ის წესებს არღვევს, ამიტომ ამ აპში ეს არ ხდება. ჩამოტვირთვა შესაძლებელია მხოლოდ პირდაპირ აუდიო ბმულზე ან თქვენს / ნებადართულ კონტენტზე.</p>
+  <a href="https://www.youtube.com/premium" target="_blank">YouTube Premium: ოფიციალური ოფლაინ რეჟიმი</a>
+  <a href="https://freemusicarchive.org" target="_blank">უფასო ლეგალური მუსიკა (Free Music Archive)</a>
+  <a href="#" id="ytClose" style="background:var(--red)">გასაგებია</a>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const D=Capacitor.registerPlugin('Downloader');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B';
+const mmss=ms=>{const s=Math.floor((ms||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const I={home:ic('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5'),search:ic('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5'),dl:ic('M12 3v12m0 0l-4-4m4 4l4-4M4 20h16'),lib:ic('M9 17V4l11-2v12M9 17a3 3 0 11-6 0 3 3 0 016 0zM20 14a3 3 0 11-6 0 3 3 0 016 0z'),
+ pl:ic('M7 4l13 8-13 8z'),set:ic('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0'),pause:ic('M8 5v14M16 5v14'),play:ic('M7 4l13 8-13 8z'),x:ic('M6 6l12 12M18 6L6 18'),
+ prev:ic('M6 5v14M20 5L9 12l11 7z'),next:ic('M18 5v14M4 5l11 7-11 7z'),share:ic('M4 12v7h16v-7M12 3v12M8 7l4-4 4 4'),del:ic('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'),link:ic('M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1'),note:ic('M9 17V4l11-2v12M9 17a3 3 0 11-6 0 3 3 0 016 0z')};
+let lib=[],view=[],tasks={},cur=-1,ps={playing:false,pos:0,dur:0},seeking=false;
+const tabs=[['home','ძებნა'],['dl','ჩამოტვირთვები'],['lib','ბიბლიოთეკა'],['pl','პლეერი'],['set','პარამეტრები']];
+$('#nav').innerHTML=tabs.map(([k,n])=>`<a href="#" data-k="${k}">${I[k]}${n}</a>`).join('');
+$('#nav').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();go(a.dataset.k)}};
+function go(k){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+k));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===k));if(k==='lib'||k==='set')loadLib()}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
+function art(n,cls=''){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return `<div class="art ${cls}" style="background:linear-gradient(135deg,hsl(${h} 85% 42%),hsl(${(h+50)%360} 90% 14%))">${I.note}</div>`}
+
+$('#logoIc').innerHTML=I.play;$('#pasteBtn').innerHTML=I.link;$('#goBtn').innerHTML=I.dl+' ჩამოტვირთვა';
+$('#prev').innerHTML=I.prev;$('#next').innerHTML=I.next;$('#pp').innerHTML=I.play;$('#plArt').innerHTML=art('MP3','l');
+
+/* ---- ძებნა ---- */
+let results=[];
+async function doSearch(){const q=$('#sq').value.trim();if(!q){toast('შეიყვანეთ საძიებო სიტყვა');return}
+ $('#res').innerHTML='<p class="empty">იძებნება...</p>';
+ try{results=(await D.search({q,source:$('#src').value})).items;
+  $('#res').innerHTML=results.length?results.map((x,i)=>`<div class="card row">${art(x.title||'?')}<div class="grow"><b>${esc(x.title||'უსათაურო')}</b><small>${esc(x.artist||'უცნობი ავტორი')} • ${esc(x.license||'')}${x.duration?' • '+mmss(x.duration):''}</small></div><button onclick="dlResult(${i})">${I.dl}</button></div>`).join(''):'<p class="empty">ვერაფერი მოიძებნა</p>'}
+ catch(e){$('#res').innerHTML='<p class="empty">'+esc(e.message||'ძებნა ვერ მოხერხდა')+'</p>'}}
+function dlResult(i){const x=results[i];startDl({url:x.url,ia:x.ia,title:(x.artist?x.artist+' - ':'')+x.title})}
+$('#sBtn').innerHTML=I.search;$('#sBtn').onclick=doSearch;$('#sq').onkeydown=e=>{if(e.key==='Enter')doSearch()};
+
+/* ---- ბმულის დამუშავება ---- */
+function handleUrl(text){
+  const m=String(text||'').match(/https?:\/\/[^\s]+/i);
+  if(!m){toast('ბმული ვერ ვიპოვე');return}
+  let u;try{u=new URL(m[0])}catch(e){toast('არასწორი ბმული');return}
+  $('#url').value=u.href;go('home');
+  if(/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(u.hostname)){$('#ytUrl').textContent=u.href;$('#yt').classList.add('on');return}
+  if(u.protocol!=='https:'){toast('მხარდაჭერილია მხოლოდ https ბმულები');return}
+  startDl(u.href);
+}
+async function startDl(o){try{await D.start(typeof o==='string'?{url:o}:o);go('dl')}catch(e){toast(e.message||'ჩამოტვირთვა ვერ დაიწყო')}}
+$('#ytClose').onclick=e=>{e.preventDefault();$('#yt').classList.remove('on')};
+$('#goBtn').onclick=()=>handleUrl($('#url').value);
+$('#pasteBtn').onclick=async()=>{try{$('#url').value=await navigator.clipboard.readText()}catch(e){toast('ბუფერიდან წაკითხვა ვერ მოხერხდა — ჩასვით ხელით')}};
+D.addListener('shared',e=>handleUrl(e.text));       // Android Share (ცივი და ცხელი სტარტი)
+D.addListener('progress',t=>{
+ if(t.state==='done'||t.state==='canceled'){delete tasks[t.id];addHist(t);if(t.state==='done'){toast('შენახულია: '+t.name);loadLib()}}
+ else tasks[t.id]=t;
+ renderDl()});
+
+/* ---- ჩამოტვირთვები + ისტორია ---- */
+let hist=[];try{hist=JSON.parse(localStorage.hist||'[]')}catch(e){}
+function saveHist(){try{localStorage.hist=JSON.stringify(hist.slice(0,100))}catch(e){}}
+function addHist(t){hist=hist.filter(h=>h.id!==t.id);hist.unshift({id:t.id,name:t.name,state:t.state,size:t.total||t.done,date:Date.now()});saveHist()}
+const stT={queued:'რიგში',downloading:'იტვირთება',paused:'შეჩერებულია',done:'დასრულებულია',error:'შეცდომა',canceled:'გაუქმებულია'};
+function renderDl(){const a=Object.values(tasks).reverse();
+ const act=a.map(t=>{const p=t.total?Math.min(100,t.done/t.total*100):0,run=t.state==='downloading',rs=t.state==='paused'||t.state==='error';
+  return `<div class="card"><div class="row"><div class="grow"><b>${esc(t.name||'...')}</b><small>${stT[t.state]}${t.error?': '+esc(t.error):''}</small></div>${run?`<button onclick="act('pause','${t.id}')">${I.pause}</button>`:''}${rs?`<button onclick="act('resume','${t.id}')">${I.play}</button>`:''}<button onclick="act('cancel','${t.id}')">${I.x}</button></div><div class="bar"><i style="width:${p}%"></i></div><small>${fmt(t.done)}${t.total?' / '+fmt(t.total):''}${run&&t.speed?' • '+fmt(t.speed)+'/წმ':''}</small></div>`}).join('');
+ const hs=hist.map(h=>`<div class="card row"><div class="grow"><b>${esc(h.name)}</b><small>${stT[h.state]} • ${h.size?fmt(h.size)+' • ':''}${new Date(h.date).toLocaleString('ka-GE')}</small></div><button onclick="delHist('${h.id}')">${I.x}</button></div>`).join('');
+ $('#dlList').innerHTML=(a.length?'<h2>მიმდინარე</h2>'+act:'')+(hist.length?'<h2>ისტორია</h2>'+hs:'')||'<p class="empty">ჩამოტვირთვები ჯერ არ არის</p>'}
+function delHist(id){hist=hist.filter(h=>h.id!==id);saveHist();renderDl()}
+async function act(m,id){try{await D[m]({id})}catch(e){toast('მოქმედება ვერ შესრულდა')}}
+$('#clrBtn').onclick=async()=>{hist=[];saveHist();try{await D.clearFinished()}catch(e){}renderDl()};
+
+/* ---- ბიბლიოთეკა ---- */
+async function loadLib(){try{lib=(await D.library()).items;renderLib();renderSet()}catch(e){toast(e.message)}}
+function renderLib(){const q=$('#q').value.trim().toLowerCase(),s=$('#sort').value;
+ view=lib.filter(x=>x.name.toLowerCase().includes(q)).sort((a,b)=>s==='name'?a.name.localeCompare(b.name):b.date-a.date);
+ $('#libList').innerHTML=view.length?view.map((x,i)=>`<div class="card row">${art(x.name)}<div class="grow"><b>${esc(x.name)}</b><small>${fmt(x.size)} • ${new Date(x.date).toLocaleDateString('ka-GE')}</small></div><button onclick="playAt(${i})">${I.play}</button><button onclick="shareAt(${i})">${I.share}</button><button onclick="delAt(${i})">${I.del}</button></div>`).join(''):'<p class="empty">ბიბლიოთეკა ცარიელია</p>'}
+function renderSet(){$('#stor').textContent=`ფაილები: ${lib.length} • სულ: ${fmt(lib.reduce((a,x)=>a+x.size,0))} • Music/MyMP3Downloader`}
+async function shareAt(i){try{await D.share({uri:view[i].uri})}catch(e){toast('გაზიარება ვერ მოხერხდა')}}
+async function delAt(i){if(!confirm('წავშალო "'+view[i].name+'"?'))return;try{await D.remove({uri:view[i].uri});toast('წაიშალა');loadLib()}catch(e){toast(e.message)}}
+$('#q').oninput=renderLib;$('#sort').onchange=()=>{localStorage.sort=$('#sort').value;renderLib()};$('#sort').value=localStorage.sort||'date';
+$('#importBtn').onclick=async()=>{try{const r=await D.pickAudio();toast('შენახულია: '+r.name);await loadLib()}catch(e){if(e&&e.message&&!/არ აგირჩევიათ/.test(e.message))toast(e.message)}};
+$('#extractBtn').onclick=async()=>{try{toast('აირჩიე ვიდეო ფაილი...');const r=await D.pickVideoForAudio();toast('აუდიო შენახულია: '+r.name);await loadLib()}catch(e){if(e&&e.message&&!/ვიდეო არ აგირჩევიათ/.test(e.message))toast(e.message)}};
+
+/* ---- პლეერი ---- */
+async function playAt(i){if(!view[i])return;cur=i;try{await D.play({uri:view[i].uri});$('#plTitle').textContent=view[i].name;$('#plArt').innerHTML=art(view[i].name,'l');go('pl')}catch(e){toast(e.message)}}
+$('#pp').onclick=async()=>{if(cur<0){toast('ჯერ აირჩიეთ ტრეკი');return}await D.toggle()};
+$('#next').onclick=()=>{if(view.length)playAt((cur+1)%view.length)};
+$('#prev').onclick=()=>{if(view.length)playAt((cur-1+view.length)%view.length)};
+$('#seek').oninput=()=>seeking=true;
+$('#seek').onchange=async()=>{await D.seek({ms:Math.floor($('#seek').value/1000*ps.dur)});seeking=false};
+setInterval(async()=>{if(cur<0)return;try{ps=await D.playerState();
+ $('#pp').innerHTML=ps.playing?I.pause:I.play;$('#tc').textContent=mmss(ps.pos);$('#td').textContent=mmss(ps.dur);
+ if(!seeking&&ps.dur)$('#seek').value=ps.pos/ps.dur*1000;
+ if(ps.ended&&view.length>1)playAt((cur+1)%view.length)}catch(e){}},500);
+
+/* ---- პარამეტრები ---- */
+function theme(t){document.documentElement.dataset.theme=t;localStorage.theme=t}
+$('#theme').onchange=()=>theme($('#theme').value);$('#theme').value=localStorage.theme||'black';theme($('#theme').value);
+
+(async()=>{try{(await D.list()).items.forEach(t=>{if(t.state==='done'||t.state==='canceled'){if(!hist.some(x=>x.id===t.id))addHist(t)}else tasks[t.id]=t});}catch(e){}renderDl();loadLib()})();
+renderDl();go('home');
+</script>
+</body>
+</html>

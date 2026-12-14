@@ -1,0 +1,6 @@
+{
+  "appId": "ge.mp3downloader.app",
+  "appName": "MP3 Downloader",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
